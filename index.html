@@ -44,6 +44,7 @@ body {
    gentle scroll parallax, left shade protecting content. */
 (()=>{
 'use strict';
+function start(){
 let kind='grid';
 document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{
   kind=b.dataset.k;
@@ -159,6 +160,9 @@ function draw(time){
   if(!reduced.matches)requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+else start();
 })();
 </script></head><body>
 <header><div><b><em>ϟ</em> EVERPOWER</b><small>ENGINEERS &amp; ASSOCIATE</small></div><nav><a href="#about">About</a><a href="#services">Services</a><a href="#contact">Contact</a></nav></header>
