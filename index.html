@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Everpower — Ambient Energy Grid</title>
+<style>
+/* Mount the background as a direct child of body. Keep opaque section fills
+   only where intentionally required. Do not change existing page layout. */
+body {
+  isolation: isolate;
+  background-color: #101113;
+}
+.everpower-ambient-grid {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: #101113;
+  pointer-events: none;
+  user-select: none;
+}
+.everpower-ambient-grid canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.everpower-ambient-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #101113dc, #10111380 40%, #10111315 75%, transparent);
+  pointer-events: none;
+}
+/* Extra content protection for narrow screens. */
+@media (max-width: 600px) {
+  .everpower-ambient-grid::after {
+    background: linear-gradient(90deg, #101113e0, #10111399 65%, #10111340);
+  }
+}
+
+</style>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f4f2eb;font:16px Arial,sans-serif}header{position:sticky;top:0;z-index:5;background:#101113f7;border-bottom:1px solid #ffffff12;padding:18px 7%;display:flex;align-items:center;justify-content:space-between;gap:16px}header b{letter-spacing:1.4px}header small{display:block;font-size:9px;letter-spacing:1px;color:#b5b4ab;margin-top:4px}header a{color:#c2c2ba;text-decoration:none;font-size:13px;margin-left:15px}em{font-style:normal;color:#ffd447}main section{min-height:calc(100svh - 68px);padding:8% 7%;display:flex;flex-direction:column;justify-content:center}.eyebrow{font-size:11px;letter-spacing:2px;color:#ffd447}h1{font-size:clamp(42px,7.5vw,95px);line-height:1.02;letter-spacing:-.045em;margin:20px 0}h2{font-size:clamp(35px,5vw,68px);line-height:1.07;letter-spacing:-.035em;margin:20px 0}p{font-size:16px;color:#c2c3ba;line-height:1.7;max-width:480px}.cta{align-self:flex-start;margin-top:18px;background:#ffd447;color:#101113;font-weight:bold;padding:14px 20px;border-radius:4px;text-decoration:none}.hint{font:10px monospace;letter-spacing:2px;color:#a6a59b;margin-top:45px}.services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:720px;margin-top:18px}.services article,.statement{padding:20px;background:#191b1df5;border:1px solid #ffffff18;border-radius:6px}.services em{display:block;font-size:28px;margin-bottom:12px}.services p{font-size:13px}.statement{max-width:350px;margin-top:20px}.statement h3{font-size:24px;margin:12px 0 4px}footer{padding:25px 7%;border-top:1px solid #ffffff12;color:#a6a59b;font-size:12px}@media(max-width:600px){header{padding:14px 5%}header a{font-size:11px;margin-left:8px}header small{font-size:7px}.services{grid-template-columns:1fr}main section{padding:12% 7%}.services article{padding:13px}p{font-size:14px}}
+</style><script>
+/* Simple ambient variants in the SAME language as the existing bg:
+   charcoal #101113, faint gold, slow, blinking/breathing only,
+   gentle scroll parallax, left shade protecting content. */
+(()=>{
+'use strict';
+let kind='grid';
+document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{
+  kind=b.dataset.k;
+  document.querySelectorAll('[data-k]').forEach(q=>q.classList.toggle('active',q===b));
+}));
+const layer=document.createElement('div');layer.className='everpower-ambient-grid';
+layer.setAttribute('aria-hidden','true');
+const canvas=document.createElement('canvas');layer.append(canvas);
+document.body.prepend(layer);
+const g=canvas.getContext('2d');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let clock=0,last=0,scroll=scrollY,target=scroll;
+const clamp=v=>Math.max(0,Math.min(1,v));
+addEventListener('scroll',()=>target=scrollY,{passive:true});
+function halo(w,h,t){
+  const cycle=(t%12)/12, env=Math.pow(Math.sin(Math.PI*cycle),4)*.20;
+  if(env<=0)return;
+  const sx=w*.8,sy=h*.47,r=Math.max(130,w*.43);
+  const gr=g.createRadialGradient(sx,sy,0,sx,sy,r);
+  gr.addColorStop(0,'rgba(255,218,136,'+(env*.18)+')');
+  gr.addColorStop(.45,'rgba(255,212,71,'+(env*.06)+')');
+  gr.addColorStop(1,'rgba(255,212,71,0)');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+}
+function blink(x,y,t,seed,w){
+  const phase=((t/8+seed)%1+1)%1;
+  const pulse=Math.pow(Math.sin(Math.PI*phase),8)*clamp((x/w-.2)*1.4);
+  const a=pulse*.58;if(a<=.025)return;
+  const light=g.createRadialGradient(x,y,0,x,y,8);
+  light.addColorStop(0,'rgba(255,224,145,'+(a*.42)+')');
+  light.addColorStop(1,'rgba(255,212,71,0)');
+  g.fillStyle=light;g.fillRect(x-8,y-8,16,16);
+  g.fillStyle='rgba(255,235,172,'+a+')';
+  g.beginPath();g.arc(x,y,1.5+pulse*.5,0,Math.PI*2);g.fill();
+}
+function draw(time){
+  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return requestAnimationFrame(draw);
+  const dpr=Math.min(devicePixelRatio||1,2);
+  if(canvas.width!==Math.round(w*dpr)){canvas.width=w*dpr;canvas.height=h*dpr}
+  g.setTransform(dpr,0,0,dpr,0,0);
+  const dt=last?Math.min(.05,(time-last)/1000):0;last=time;
+  if(!reduced.matches){clock+=dt*1.0;scroll+=(target-scroll)*.065}
+  const t=reduced.matches?0:clock;
+  g.fillStyle='#101113';g.fillRect(0,0,w,h);
+  halo(w,h,t);
+  const off=reduced.matches?0:scroll*.10;
+  const step=45+Math.sin(t*.52)*1.8;
+  if(kind==='grid'||kind==='dots'){
+    const rowBase=Math.floor(off/step),rem=off-rowBase*step;
+    for(let i=Math.floor(-w*.78/step)-2;i<=Math.ceil(w*.22/step)+2;i++)
+    for(let j=Math.floor(-h*.5/step)-2;j<=Math.ceil(h*.5/step)+3;j++){
+      let x=w*.78+i*step,y=h*.5+j*step-rem;
+      x+=Math.sin(y*.012+t*.48)*3.5;y+=Math.sin(x*.013+t*.38)*2.3;
+      const k=.028+.098*clamp(x/w),lj=j+rowBase;
+      if(kind==='grid'){
+        g.strokeStyle='rgba(255,212,90,'+k+')';g.lineWidth=.75;
+        g.beginPath();g.moveTo(x,y);g.lineTo(x+step,y);g.stroke();
+        g.beginPath();g.moveTo(x,y);g.lineTo(x,y+step);g.stroke();
+      }
+      if((i+lj)%2===0){g.fillStyle='rgba(255,218,116,'+(k*1.5)+')';
+        g.beginPath();g.arc(x,y,kind==='dots'?1.6:1.1,0,Math.PI*2);g.fill()}
+      if(!reduced.matches&&(i*13+lj*7)%5===0)blink(x,y,t,i*.173+lj*.317,w);
+    }
+  }
+  if(kind==='traces'){
+    // faint right-angle circuit traces, one pulse travelling each
+    for(let n=0;n<14;n++){
+      let y0=(n*97-off*.6)%(h+160)-80, x0=w*.42+((n*173)%Math.max(80,w*.5));
+      let pts=[[x0,y0],[x0+120,y0],[x0+120,y0+70],[x0+260,y0+70]];
+      g.strokeStyle='rgba(255,212,90,.07)';g.lineWidth=.9;
+      g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
+      pts.forEach(p=>{g.fillStyle='rgba(255,218,116,.16)';
+        g.beginPath();g.arc(p[0],p[1],1.6,0,Math.PI*2);g.fill()});
+      let u=((t*.05+n*.17)%1),seg=Math.min(2,Math.floor(u*3)),f=u*3-seg;
+      let px=pts[seg][0]+(pts[seg+1][0]-pts[seg][0])*f;
+      let py=pts[seg][1]+(pts[seg+1][1]-pts[seg][1])*f;
+      blink(px,py,t*2,n,w);
+    }
+  }
+  if(kind==='rings'){
+    // slow expanding rings from the right, like a soft sonar
+    for(let n=0;n<5;n++){
+      let u=((t*.045+n*.2)%1),r=40+u*Math.max(w,h)*.62;
+      g.strokeStyle='rgba(255,212,90,'+((1-u)*.10)+')';g.lineWidth=1;
+      g.beginPath();g.arc(w*.8,h*.47-off*.15,r,0,Math.PI*2);g.stroke();
+    }
+    blink(w*.8,h*.47-off*.15,t,0,w);
+  }
+  if(kind==='waves'){
+    // gentle horizontal wave lines, breathing
+    for(let n=0;n<16;n++){
+      let y0=n*(h/15)-((off*.5)%(h/15));
+      g.strokeStyle='rgba(255,212,90,'+(.03+.05*clamp(n/15))+')';g.lineWidth=.9;
+      g.beginPath();
+      for(let x=0;x<=w;x+=14){
+        let y=y0+Math.sin(x*.008+t*.6+n*.7)*7*clamp(x/w);
+        x?g.lineTo(x,y):g.moveTo(x,y);
+      }
+      g.stroke();
+    }
+  }
+  if(kind==='rain'){
+    // very slow falling gold sparks on the right side
+    for(let n=0;n<46;n++){
+      let x=w*.45+((n*197)%Math.max(60,w*.55));
+      let y=((n*131+t*(9+(n%5)*3)-off*.4)%(h+40)+h+40)%(h+40)-20;
+      let a=.05+.13*Math.abs(Math.sin(t*.7+n));
+      g.fillStyle='rgba(255,220,130,'+a+')';
+      g.beginPath();g.arc(x,y,1.2,0,Math.PI*2);g.fill();
+      if(n%7===0)blink(x,y,t,n*.31,w);
+    }
+  }
+  if(!reduced.matches)requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+})();
+</script></head><body>
+<header><div><b><em>ϟ</em> EVERPOWER</b><small>ENGINEERS &amp; ASSOCIATE</small></div><nav><a href="#about">About</a><a href="#services">Services</a><a href="#contact">Contact</a></nav></header>
+<main><section id="about"><div class="eyebrow">● ELECTRICAL &amp; MEP ENGINEERING</div><h1>Precision in<br>every <em>connection.</em></h1><p>Integrated engineering solutions for commercial spaces and industries.</p><a class="cta" href="#services">Explore our expertise ↗</a><div class="hint">SCROLL TO EXPLORE ↓</div></section>
+<section id="services"><div class="eyebrow">01 / OUR EXPERTISE</div><h2>Powering businesses.<br><em>Connecting possibilities.</em></h2><p>Thoughtfully engineered infrastructure for modern developments.</p><div class="services"><article><em>ϟ</em><b>Electrical</b><p>Power &amp; lighting</p></article><article><em>◈</em><b>Plumbing</b><p>Water systems</p></article><article><em>◎</em><b>MEP</b><p>Integrated services</p></article></div></section>
+<section><div class="eyebrow">02 / INDUSTRIAL SOLUTIONS</div><h2>Built for scale.<br><em>Designed to last.</em></h2><p>Engineering the essential infrastructure behind commercial and industrial environments.</p><div class="statement"><div class="eyebrow">OUR APPROACH</div><h3>Plan. Design. Execute.</h3></div></section>
+<section id="contact"><div class="eyebrow">03 / LET'S CONNECT</div><h2>Your vision.<br><em>Our expertise.</em></h2><p>Building the infrastructure of tomorrow.</p></section></main><footer>Animation demonstration · Sample website copy, not approved client content.</footer><style>.controls{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:min(92vw,560px)}.controls button{border:1px solid #ffd44755;background:#17191cf2;color:#eee;border-radius:999px;padding:9px 13px;cursor:pointer;font:12px Arial}.controls button.active{background:#ffd447;color:#111;border-color:#ffd447;font-weight:bold}</style>
+<div class="controls">
+<button data-k="grid" class="active">01 Existing grid</button><button data-k="dots">02 Dot blink</button><button data-k="traces">03 Circuit traces</button><button data-k="rings">04 Soft rings</button><button data-k="waves">05 Wave lines</button><button data-k="rain">06 Falling sparks</button>
+</div></body></html>
