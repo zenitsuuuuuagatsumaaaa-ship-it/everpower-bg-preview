@@ -58,7 +58,16 @@ const g=canvas.getContext('2d');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let clock=0,last=0,scroll=scrollY,target=scroll;
 const clamp=v=>Math.max(0,Math.min(1,v));
-addEventListener('scroll',()=>target=scrollY,{passive:true});
+let lastY=scrollY;
+addEventListener('scroll',()=>{
+  target=scrollY;
+  const bar=document.querySelector('.controls');
+  if(bar){
+    if(scrollY<140||scrollY<lastY-6)bar.classList.remove('hidden');
+    else if(scrollY>lastY+6)bar.classList.add('hidden');
+  }
+  lastY=scrollY;
+},{passive:true});
 function halo(w,h,t){
   const cycle=(t%12)/12, env=Math.pow(Math.sin(Math.PI*cycle),4)*.20;
   if(env<=0)return;
@@ -474,7 +483,7 @@ else start();
 <main><section id="about"><div class="eyebrow">● ELECTRICAL &amp; MEP ENGINEERING</div><h1>Precision in<br>every <em>connection.</em></h1><p>Integrated engineering solutions for commercial spaces and industries.</p><a class="cta" href="#services">Explore our expertise ↗</a><div class="hint">SCROLL TO EXPLORE ↓</div></section>
 <section id="services"><div class="eyebrow">01 / OUR EXPERTISE</div><h2>Powering businesses.<br><em>Connecting possibilities.</em></h2><p>Thoughtfully engineered infrastructure for modern developments.</p><div class="services"><article><em>ϟ</em><b>Electrical</b><p>Power &amp; lighting</p></article><article><em>◈</em><b>Plumbing</b><p>Water systems</p></article><article><em>◎</em><b>MEP</b><p>Integrated services</p></article></div></section>
 <section><div class="eyebrow">02 / INDUSTRIAL SOLUTIONS</div><h2>Built for scale.<br><em>Designed to last.</em></h2><p>Engineering the essential infrastructure behind commercial and industrial environments.</p><div class="statement"><div class="eyebrow">OUR APPROACH</div><h3>Plan. Design. Execute.</h3></div></section>
-<section id="contact"><div class="eyebrow">03 / LET'S CONNECT</div><h2>Your vision.<br><em>Our expertise.</em></h2><p>Building the infrastructure of tomorrow.</p></section></main><footer>Animation demonstration · Sample website copy, not approved client content.</footer><style>.controls{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:min(92vw,560px)}.controls button{border:1px solid #ffd44755;background:#17191cf2;color:#eee;border-radius:999px;padding:9px 13px;cursor:pointer;font:12px Arial}.controls button.active{background:#ffd447;color:#111;border-color:#ffd447;font-weight:bold}</style>
+<section id="contact"><div class="eyebrow">03 / LET'S CONNECT</div><h2>Your vision.<br><em>Our expertise.</em></h2><p>Building the infrastructure of tomorrow.</p></section></main><footer>Animation demonstration · Sample website copy, not approved client content.</footer><style>.controls{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:20;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(96vw,980px);max-height:34vh;overflow:auto;padding:8px;background:rgba(16,17,19,.82);border:1px solid #ffffff14;border-radius:12px;backdrop-filter:blur(8px);transition:opacity .35s ease,transform .35s ease}.controls.hidden{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(-14px)}.controls button{border:1px solid #ffd44755;background:#17191cf2;color:#eee;border-radius:999px;padding:6px 10px;cursor:pointer;font:11px Arial;white-space:nowrap}.controls button.active{background:#ffd447;color:#111;border-color:#ffd447;font-weight:bold}</style>
 <div class="controls">
 <button data-k="grid" class="active">01 Existing grid</button><button data-k="dots">02 Dot blink</button><button data-k="traces">03 Circuit traces</button><button data-k="rings">04 Soft rings</button><button data-k="waves">05 Wave lines</button><button data-k="rain">06 Falling sparks</button><button data-k="efall">07 Electric fall</button><button data-k="lightning">08 Lightning sparks</button><button data-k="shock">09 Circuit shock</button><button data-k="pcb">10 Structured circuit</button><button data-k="lines">11 Power lines</button><button data-k="sine">12 AC sine wave</button><button data-k="charge">13 Charging bars</button><button data-k="stream">14 Spark stream</button><button data-k="network">15 Current network</button><button data-k="pulsegrid">16 Pulse grid</button><button data-k="aurora">17 Aurora current</button><button data-k="hex">18 Hex grid</button><button data-k="radar">19 Radar sweep</button><button data-k="stars">20 Constellation</button><button data-k="orbs">21 Glow orbs</button><button data-k="diagrain">22 Diagonal rain</button><button data-k="squares">23 Echo squares</button><button data-k="morse">24 Signal columns</button><button data-k="embers">25 Rising embers</button><button data-k="field">26 Magnetic field</button>
 </div></body></html>
