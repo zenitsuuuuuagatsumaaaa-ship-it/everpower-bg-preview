@@ -317,6 +317,151 @@ function draw(time){
         g.beginPath();g.arc(x,y,1.7,0,Math.PI*2);g.fill()}
     }
   }
+
+  if(kind==='aurora'){
+    // aurora current: soft flowing ribbons of light on the right
+    for(let n=0;n<4;n++){
+      g.beginPath();
+      for(let x=w*.34;x<=w;x+=10){
+        let u=clamp((x-w*.34)/(w*.66));
+        let y=h*(.3+n*.13)+Math.sin(x*.006+t*.5+n*1.7)*34*u+Math.sin(x*.017-t*.8+n)*9*u;
+        x===w*.34?g.moveTo(x,y):g.lineTo(x,y);
+      }
+      g.strokeStyle='rgba(255,214,110,'+(.13-n*.025)+')';g.lineWidth=15-n*3;
+      g.lineCap='round';g.stroke();
+    }
+  }
+  if(kind==='hex'){
+    // honeycomb hex grid, cells lighting in a slow wave
+    const R=27,dx=R*1.74,dy=R*1.5;
+    for(let r=0;r<h/dy+2;r++)for(let c=0;c<w/dx+2;c++){
+      let x=w*.4+c*dx+(r%2?dx/2:0),y=r*dy-((off*.5)%dy);
+      if(x>w+R)continue;
+      let wave=.5+.5*Math.sin(x*.01+y*.008-t*1.8);
+      g.strokeStyle='rgba(255,212,90,'+(.035+.09*wave*clamp(x/w))+')';g.lineWidth=.9;
+      g.beginPath();
+      for(let k=0;k<6;k++){
+        let a=Math.PI/3*k+Math.PI/6;
+        let px=x+Math.cos(a)*R,py=y+Math.sin(a)*R;
+        k?g.lineTo(px,py):g.moveTo(px,py);
+      }
+      g.closePath();g.stroke();
+      if(wave>.94)blink(x,y,t*2,r+c,w);
+    }
+  }
+  if(kind==='radar'){
+    // radar sweep from a point on the right, blips lighting as it passes
+    const cx=w*.8,cy=h*.47-off*.12,R=Math.max(w,h)*.55;
+    for(let n=1;n<=4;n++){
+      g.strokeStyle='rgba(255,212,90,.07)';g.lineWidth=1;
+      g.beginPath();g.arc(cx,cy,R*n/4,0,Math.PI*2);g.stroke();
+    }
+    let ang=t*.55%(Math.PI*2);
+    for(let k=0;k<22;k++){
+      let a=ang-k*.028;
+      g.strokeStyle='rgba(255,220,130,'+(.20*(1-k/22))+')';g.lineWidth=2;
+      g.beginPath();g.moveTo(cx,cy);
+      g.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);g.stroke();
+    }
+    for(let n=0;n<14;n++){
+      let a=n*2.4,r=R*(.18+(n%6)*.14);
+      let x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+      let diff=((ang-a)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+      let glow=Math.max(0,1-diff/1.4);
+      g.fillStyle='rgba(255,235,172,'+(.12+glow*.7)+')';
+      g.beginPath();g.arc(x,y,1.6+glow*1.4,0,Math.PI*2);g.fill();
+    }
+  }
+  if(kind==='stars'){
+    // constellation: twinkling stars, occasional link lines
+    const pts=[];
+    for(let n=0;n<42;n++){
+      let x=w*.38+((n*229)%Math.max(60,w*.6));
+      let y=((n*173-off*.25)%Math.max(80,h*.92)+h*.92)%(h*.92)+h*.03;
+      pts.push([x,y]);
+      let tw=.25+.55*Math.abs(Math.sin(t*1.3+n*1.7));
+      g.fillStyle='rgba(255,236,190,'+(tw*clamp(x/w))+')';
+      g.beginPath();g.arc(x,y,n%9===0?2:1.2,0,Math.PI*2);g.fill();
+      if(n%9===0)blink(x,y,t,n,w);
+    }
+    for(let i=0;i<pts.length-1;i+=5){
+      g.strokeStyle='rgba(255,220,150,.08)';g.lineWidth=.8;
+      g.beginPath();g.moveTo(pts[i][0],pts[i][1]);
+      g.lineTo(pts[i+1][0],pts[i+1][1]);g.stroke();
+    }
+  }
+  if(kind==='orbs'){
+    // slow breathing glow orbs drifting on the right
+    for(let n=0;n<7;n++){
+      let x=w*.55+((n*263)%Math.max(60,w*.42))+Math.sin(t*.3+n*2)*22;
+      let y=h*.14+((n*149)%Math.max(80,h*.72))+Math.cos(t*.24+n)*18-off*.15;
+      let r=44+26*Math.sin(t*.7+n*1.3);
+      let gr=g.createRadialGradient(x,y,0,x,y,Math.max(12,r));
+      gr.addColorStop(0,'rgba(255,216,120,.13)');
+      gr.addColorStop(1,'rgba(255,212,71,0)');
+      g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);
+      g.fillStyle='rgba(255,238,190,.55)';
+      g.beginPath();g.arc(x,y,1.7,0,Math.PI*2);g.fill();
+    }
+  }
+  if(kind==='diagrain'){
+    // fine diagonal rain of light, very gentle
+    for(let n=0;n<60;n++){
+      let speed=26+(n%5)*9;
+      let x=w*.36+((n*157+t*speed*.45)%Math.max(80,w*.66));
+      let y=((n*113+t*speed-off*.4)%(h+60)+h+60)%(h+60)-30;
+      g.strokeStyle='rgba(255,220,150,'+(.05+.10*clamp(x/w))+')';g.lineWidth=1;
+      g.beginPath();g.moveTo(x-7,y-13);g.lineTo(x,y);g.stroke();
+    }
+  }
+  if(kind==='squares'){
+    // echo squares expanding from the right, like a quiet signal
+    for(let n=0;n<5;n++){
+      let u=((t*.07+n*.2)%1),size=30+u*Math.max(w,h)*.72;
+      g.strokeStyle='rgba(255,212,90,'+((1-u)*.12)+')';g.lineWidth=1;
+      g.strokeRect(w*.8-size/2,h*.47-off*.12-size/2,size,size);
+    }
+    blink(w*.8,h*.47-off*.12,t,0,w);
+  }
+  if(kind==='morse'){
+    // signal columns: dot/dash patterns blinking in vertical lines
+    for(let c=0;c<9;c++){
+      let x=w*.5+c*w*.055;
+      for(let r=0;r<14;r++){
+        let y=h*.1+r*h*.058-((off*.3)%(h*.058));
+        let on=Math.sin(t*2.2+c*1.9+r*2.6)>0.35;
+        let dash=(c+r)%4===0;
+        g.fillStyle='rgba(255,224,150,'+(on?.34:.05)+')';
+        if(dash)g.fillRect(x-7,y-1.4,14,2.8);
+        else{g.beginPath();g.arc(x,y,2,0,Math.PI*2);g.fill()}
+      }
+    }
+  }
+  if(kind==='embers'){
+    // warm embers rising slowly, swaying as they climb
+    for(let n=0;n<34;n++){
+      let speed=13+(n%5)*6;
+      let y=h-(((n*197+t*speed+off*.3)%(h+40)+h+40)%(h+40))+20;
+      let x=w*.44+((n*181)%Math.max(60,w*.54))+Math.sin(t*.9+n*2.1)*13;
+      let a=.10+.34*Math.abs(Math.sin(t*1.6+n*2.7));
+      g.fillStyle='rgba(255,206,110,'+(a*clamp(x/w))+')';
+      g.beginPath();g.arc(x,y,1.1+(n%3)*.5,0,Math.PI*2);g.fill();
+      if(n%8===0)blink(x,y,t*2,n,w);
+    }
+  }
+  if(kind==='field'){
+    // magnetic field lines curving around an invisible magnet
+    const cx=w*.78,cy=h*.47-off*.12;
+    for(let n=1;n<=7;n++){
+      let rx=n*44+Math.sin(t*.8+n)*5,ry=rx*.62;
+      g.strokeStyle='rgba(255,212,90,'+(.15-n*.016)+')';g.lineWidth=1;
+      g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);g.stroke();
+      let a=t*.5+n*.9;
+      blink(cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,t*2,n,w);
+    }
+    g.fillStyle='rgba(255,238,190,.8)';
+    g.beginPath();g.arc(cx,cy,2.4,0,Math.PI*2);g.fill();
+  }
   if(!reduced.matches)requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
@@ -331,5 +476,5 @@ else start();
 <section><div class="eyebrow">02 / INDUSTRIAL SOLUTIONS</div><h2>Built for scale.<br><em>Designed to last.</em></h2><p>Engineering the essential infrastructure behind commercial and industrial environments.</p><div class="statement"><div class="eyebrow">OUR APPROACH</div><h3>Plan. Design. Execute.</h3></div></section>
 <section id="contact"><div class="eyebrow">03 / LET'S CONNECT</div><h2>Your vision.<br><em>Our expertise.</em></h2><p>Building the infrastructure of tomorrow.</p></section></main><footer>Animation demonstration · Sample website copy, not approved client content.</footer><style>.controls{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:min(92vw,560px)}.controls button{border:1px solid #ffd44755;background:#17191cf2;color:#eee;border-radius:999px;padding:9px 13px;cursor:pointer;font:12px Arial}.controls button.active{background:#ffd447;color:#111;border-color:#ffd447;font-weight:bold}</style>
 <div class="controls">
-<button data-k="grid" class="active">01 Existing grid</button><button data-k="dots">02 Dot blink</button><button data-k="traces">03 Circuit traces</button><button data-k="rings">04 Soft rings</button><button data-k="waves">05 Wave lines</button><button data-k="rain">06 Falling sparks</button><button data-k="efall">07 Electric fall</button><button data-k="lightning">08 Lightning sparks</button><button data-k="shock">09 Circuit shock</button><button data-k="pcb">10 Structured circuit</button><button data-k="lines">11 Power lines</button><button data-k="sine">12 AC sine wave</button><button data-k="charge">13 Charging bars</button><button data-k="stream">14 Spark stream</button><button data-k="network">15 Current network</button><button data-k="pulsegrid">16 Pulse grid</button>
+<button data-k="grid" class="active">01 Existing grid</button><button data-k="dots">02 Dot blink</button><button data-k="traces">03 Circuit traces</button><button data-k="rings">04 Soft rings</button><button data-k="waves">05 Wave lines</button><button data-k="rain">06 Falling sparks</button><button data-k="efall">07 Electric fall</button><button data-k="lightning">08 Lightning sparks</button><button data-k="shock">09 Circuit shock</button><button data-k="pcb">10 Structured circuit</button><button data-k="lines">11 Power lines</button><button data-k="sine">12 AC sine wave</button><button data-k="charge">13 Charging bars</button><button data-k="stream">14 Spark stream</button><button data-k="network">15 Current network</button><button data-k="pulsegrid">16 Pulse grid</button><button data-k="aurora">17 Aurora current</button><button data-k="hex">18 Hex grid</button><button data-k="radar">19 Radar sweep</button><button data-k="stars">20 Constellation</button><button data-k="orbs">21 Glow orbs</button><button data-k="diagrain">22 Diagonal rain</button><button data-k="squares">23 Echo squares</button><button data-k="morse">24 Signal columns</button><button data-k="embers">25 Rising embers</button><button data-k="field">26 Magnetic field</button>
 </div></body></html>
