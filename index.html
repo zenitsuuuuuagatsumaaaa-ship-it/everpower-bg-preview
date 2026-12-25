@@ -157,6 +157,166 @@ function draw(time){
       if(n%7===0)blink(x,y,t,n*.31,w);
     }
   }
+
+  if(kind==='efall'){
+    // electric fall: thin vertical current streaks raining on the right
+    for(let n=0;n<26;n++){
+      let x=w*.45+((n*173)%Math.max(60,w*.55));
+      let speed=60+(n%5)*26, len=34+(n%4)*22;
+      let y=((n*211+t*speed-off*.5)%(h+160)+h+160)%(h+160)-80;
+      let grad=g.createLinearGradient(x,y-len,x,y);
+      grad.addColorStop(0,'rgba(255,212,71,0)');
+      grad.addColorStop(1,'rgba(255,224,145,.34)');
+      g.strokeStyle=grad;g.lineWidth=1.1;
+      g.beginPath();g.moveTo(x,y-len);g.lineTo(x,y);g.stroke();
+      g.fillStyle='rgba(255,238,180,.65)';
+      g.beginPath();g.arc(x,y,1.4,0,Math.PI*2);g.fill();
+    }
+  }
+  if(kind==='lightning'){
+    // tiny lightning bolts flickering at scattered points
+    for(let n=0;n<9;n++){
+      let seed=n*37.7, cycle=((t*.35+seed)%1);
+      if(cycle>.16)continue;
+      let a=(1-cycle/.16)*.5;
+      let x=w*.48+((n*239)%Math.max(60,w*.48));
+      let y=((n*157-off*.3)%Math.max(80,h*.8)+h*.8)%(h*.8)+h*.08;
+      g.strokeStyle='rgba(255,232,160,'+a+')';g.lineWidth=1.3;
+      g.beginPath();g.moveTo(x,y);
+      g.lineTo(x-7,y+16);g.lineTo(x+2,y+16);g.lineTo(x-6,y+34);g.stroke();
+      blink(x,y,t*3,n,w);
+    }
+  }
+  if(kind==='shock'){
+    // circuit shock: expanding spark rings bursting from nodes
+    for(let n=0;n<12;n++){
+      let x=w*.46+((n*197)%Math.max(60,w*.52));
+      let y=((n*149-off*.35)%Math.max(80,h*.85)+h*.85)%(h*.85)+h*.06;
+      let u=((t*.4+n*.23)%1);
+      g.strokeStyle='rgba(255,214,100,'+((1-u)*.28)+')';g.lineWidth=1;
+      g.beginPath();g.arc(x,y,4+u*30,0,Math.PI*2);g.stroke();
+      for(let k=0;k<6;k++){
+        let ang=k*Math.PI/3+n;
+        g.strokeStyle='rgba(255,230,160,'+((1-u)*.35)+')';
+        g.beginPath();
+        g.moveTo(x+Math.cos(ang)*(6+u*18),y+Math.sin(ang)*(6+u*18));
+        g.lineTo(x+Math.cos(ang)*(12+u*30),y+Math.sin(ang)*(12+u*30));
+        g.stroke();
+      }
+      g.fillStyle='rgba(255,238,180,.7)';
+      g.beginPath();g.arc(x,y,1.6,0,Math.PI*2);g.fill();
+    }
+  }
+  if(kind==='pcb'){
+    // structured circuit: neat PCB-style traces on a strict grid
+    const cell=54, ox=w*.44, oy=-((off*.6)%cell);
+    for(let r=0;r<h/cell+2;r++)for(let c=0;c<w/cell;c++){
+      let x=ox+c*cell,y=r*cell+oy;
+      if(x>w)continue;
+      let seed=(r*7+c*13)%5;
+      g.strokeStyle='rgba(255,212,90,.10)';g.lineWidth=1;
+      g.beginPath();
+      if(seed===0){g.moveTo(x,y);g.lineTo(x+cell,y);g.lineTo(x+cell,y+cell)}
+      else if(seed===1){g.moveTo(x,y+cell);g.lineTo(x+cell,y+cell);g.lineTo(x+cell,y)}
+      else if(seed===2){g.moveTo(x,y);g.lineTo(x,y+cell);g.lineTo(x+cell,y+cell)}
+      else if(seed===3){g.moveTo(x+cell,y);g.lineTo(x,y);g.lineTo(x,y+cell)}
+      else{g.moveTo(x,y+cell/2);g.lineTo(x+cell,y+cell/2)}
+      g.stroke();
+      g.strokeStyle='rgba(255,218,116,.22)';
+      g.beginPath();g.arc(x,y,2.4,0,Math.PI*2);g.stroke();
+      if(seed===0)blink(x+cell,y+cell,t,r*.31+c*.17,w);
+    }
+  }
+  if(kind==='lines'){
+    // faint sagging power lines with a travelling pulse
+    for(let n=0;n<5;n++){
+      let y0=h*.16+n*h*.17-((off*.4)%(h*.17));
+      let pts=[];
+      for(let x=w*.34;x<=w+20;x+=16){
+        let u=(x-w*.34)/(w*.66);
+        pts.push([x,y0+Math.sin(u*Math.PI)*26+Math.sin(t*.8+n)*2]);
+      }
+      g.strokeStyle='rgba(255,212,90,.13)';g.lineWidth=1.1;
+      g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
+      let i=Math.min(pts.length-1,Math.floor(((t*.07+n*.21)%1)*pts.length));
+      blink(pts[i][0],pts[i][1],t*2,n,w);
+    }
+  }
+  if(kind==='sine'){
+    // AC sine waves, three phases like three-phase power
+    [0,2.09,4.19].forEach((ph,idx)=>{
+      g.strokeStyle='rgba(255,212,90,'+(.16-idx*.04)+')';g.lineWidth=1.2;
+      g.beginPath();
+      for(let x=w*.3;x<=w;x+=8){
+        let u=clamp((x-w*.3)/(w*.7));
+        let y=h*.5+Math.sin(x*.012-t*2.2+ph)*h*.16*u;
+        x===w*.3?g.moveTo(x,y):g.lineTo(x,y);
+      }
+      g.stroke();
+    });
+  }
+  if(kind==='charge'){
+    // charging bars filling and emptying on the right
+    for(let n=0;n<6;n++){
+      let x=w*.62,y=h*.2+n*h*.11-((off*.3)%(h*.11));
+      let fill=.5+.5*Math.sin(t*.9+n*1.1);
+      g.strokeStyle='rgba(255,212,90,.18)';g.lineWidth=1;
+      g.strokeRect(x,y,150,12);
+      g.fillStyle='rgba(255,212,71,.20)';
+      g.fillRect(x+2,y+2,146*fill,8);
+      g.fillStyle='rgba(255,212,71,.30)';g.fillRect(x+152,y+3,4,6);
+    }
+  }
+  if(kind==='stream'){
+    // diagonal spark streams flowing down-right
+    for(let n=0;n<20;n++){
+      let speed=42+(n%4)*18;
+      let x=w*.4+((n*181+t*speed*.7)%Math.max(80,w*.62));
+      let y=((n*127+t*speed-off*.4)%(h+80)+h+80)%(h+80)-40;
+      g.strokeStyle='rgba(255,220,130,.26)';g.lineWidth=1.1;
+      g.beginPath();g.moveTo(x-16,y-22);g.lineTo(x,y);g.stroke();
+      g.fillStyle='rgba(255,238,180,.6)';
+      g.beginPath();g.arc(x,y,1.3,0,Math.PI*2);g.fill();
+    }
+  }
+  if(kind==='network'){
+    // node network with current pulses travelling the links
+    const nodes=[];
+    for(let n=0;n<16;n++){
+      nodes.push([w*.46+((n*211)%Math.max(60,w*.5)),
+                  ((n*163-off*.35)%Math.max(80,h*.86)+h*.86)%(h*.86)+h*.06]);
+    }
+    nodes.forEach((a,i)=>{
+      nodes.forEach((b,j)=>{
+        if(j<=i)return;
+        let d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+        if(d>230)return;
+        g.strokeStyle='rgba(255,212,90,'+(.13*(1-d/230))+')';g.lineWidth=.9;
+        g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();
+        if((i+j)%4===0){
+          let u=((t*.25+i*.13+j*.07)%1);
+          blink(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,t*2,i+j,w);
+        }
+      });
+      g.fillStyle='rgba(255,224,150,.55)';
+      g.beginPath();g.arc(a[0],a[1],1.8,0,Math.PI*2);g.fill();
+    });
+  }
+  if(kind==='pulsegrid'){
+    // existing grid, but a brightness wave travels across it
+    const rowBase=Math.floor(off/step),rem=off-rowBase*step;
+    for(let i=Math.floor(-w*.78/step)-2;i<=Math.ceil(w*.22/step)+2;i++)
+    for(let j=Math.floor(-h*.5/step)-2;j<=Math.ceil(h*.5/step)+3;j++){
+      let x=w*.78+i*step,y=h*.5+j*step-rem;
+      const wave=.5+.5*Math.sin(x*.008+y*.006-t*2.4);
+      const k=(.02+.10*clamp(x/w))*(0.45+wave);
+      g.strokeStyle='rgba(255,212,90,'+k+')';g.lineWidth=.8;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+step,y);g.stroke();
+      g.beginPath();g.moveTo(x,y);g.lineTo(x,y+step);g.stroke();
+      if(wave>.92){g.fillStyle='rgba(255,235,172,'+(.5*clamp(x/w))+')';
+        g.beginPath();g.arc(x,y,1.7,0,Math.PI*2);g.fill()}
+    }
+  }
   if(!reduced.matches)requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
@@ -171,5 +331,5 @@ else start();
 <section><div class="eyebrow">02 / INDUSTRIAL SOLUTIONS</div><h2>Built for scale.<br><em>Designed to last.</em></h2><p>Engineering the essential infrastructure behind commercial and industrial environments.</p><div class="statement"><div class="eyebrow">OUR APPROACH</div><h3>Plan. Design. Execute.</h3></div></section>
 <section id="contact"><div class="eyebrow">03 / LET'S CONNECT</div><h2>Your vision.<br><em>Our expertise.</em></h2><p>Building the infrastructure of tomorrow.</p></section></main><footer>Animation demonstration · Sample website copy, not approved client content.</footer><style>.controls{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:min(92vw,560px)}.controls button{border:1px solid #ffd44755;background:#17191cf2;color:#eee;border-radius:999px;padding:9px 13px;cursor:pointer;font:12px Arial}.controls button.active{background:#ffd447;color:#111;border-color:#ffd447;font-weight:bold}</style>
 <div class="controls">
-<button data-k="grid" class="active">01 Existing grid</button><button data-k="dots">02 Dot blink</button><button data-k="traces">03 Circuit traces</button><button data-k="rings">04 Soft rings</button><button data-k="waves">05 Wave lines</button><button data-k="rain">06 Falling sparks</button>
+<button data-k="grid" class="active">01 Existing grid</button><button data-k="dots">02 Dot blink</button><button data-k="traces">03 Circuit traces</button><button data-k="rings">04 Soft rings</button><button data-k="waves">05 Wave lines</button><button data-k="rain">06 Falling sparks</button><button data-k="efall">07 Electric fall</button><button data-k="lightning">08 Lightning sparks</button><button data-k="shock">09 Circuit shock</button><button data-k="pcb">10 Structured circuit</button><button data-k="lines">11 Power lines</button><button data-k="sine">12 AC sine wave</button><button data-k="charge">13 Charging bars</button><button data-k="stream">14 Spark stream</button><button data-k="network">15 Current network</button><button data-k="pulsegrid">16 Pulse grid</button>
 </div></body></html>
